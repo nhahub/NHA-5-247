@@ -1,0 +1,55 @@
+{
+  "name": "AGY-98 Error Handler Test Harness",
+  "nodes": [
+    {
+      "id": "86bf8bb5-bab0-4c7e-bb90-eae06a2f0d21",
+      "name": "Error Test Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agy-98-error-test",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "265ef874-12b4-4330-b708-27d5b846870f"
+    },
+    {
+      "id": "a33fe420-5e56-46f1-8955-1b4eef6923f0",
+      "name": "Raise Synthetic Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "throw new Error('task_id=TK-PH1-REAL-ERROR-001 Synthetic Phase 1 error test for AGY-99');"
+      }
+    }
+  ],
+  "connections": {
+    "Error Test Webhook": {
+      "main": [
+        [
+          {
+            "node": "Raise Synthetic Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "errorWorkflow": "0alyxkcoCxrvOyQ3",
+    "timezone": "Africa/Cairo",
+    "executionOrder": "v1"
+  }
+}

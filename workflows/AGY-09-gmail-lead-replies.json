@@ -1,0 +1,880 @@
+{
+  "id": "AGY09LeadReplies",
+  "name": "AGY-09 Gmail Lead Replies",
+  "connections": {
+    "Check Gmail Every Five Minutes": {
+      "main": [
+        [
+          {
+            "node": "Read Previously Claimed or Sent START Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Previously Claimed or Sent START Emails": {
+      "main": [
+        [
+          {
+            "node": "Start Single Gmail Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Single Gmail Read": {
+      "main": [
+        [
+          {
+            "node": "Read Recent Campaign Replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Recent Campaign Replies": {
+      "main": [
+        [
+          {
+            "node": "Extract Campaign Replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Campaign Replies": {
+      "main": [
+        [
+          {
+            "node": "Find Lead by Sender Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Lead by Sender Email": {
+      "main": [
+        [
+          {
+            "node": "Select Known Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Known Lead": {
+      "main": [
+        [
+          {
+            "node": "Sender Is a Known Lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sender Is a Known Lead?": {
+      "main": [
+        [
+          {
+            "node": "Mark Known Lead Replied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Known Lead Replied": {
+      "main": [
+        [
+          {
+            "node": "Prepare Reply Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Reply Log": {
+      "main": [
+        [
+          {
+            "node": "Log Known Lead Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Known Lead Reply": {
+      "main": [
+        [
+          {
+            "node": "Requested Next Step?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requested Next Step?": {
+      "main": [
+        [
+          {
+            "node": "Build Getting Started Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Getting Started Email": {
+      "main": [
+        [
+          {
+            "node": "Send Getting Started Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Getting Started Email": {
+      "main": [
+        [
+          {
+            "node": "Prepare Getting Started Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Getting Started Log": {
+      "main": [
+        [
+          {
+            "node": "Log Getting Started Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Getting Started Email": {
+      "main": [
+        [
+          {
+            "node": "Finish START Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Africa/Cairo",
+    "executionOrder": "v1",
+    "executionTimeout": 180,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "agy04-imap",
+      "name": "Check Gmail Every Five Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "mode": "name",
+          "__rl": true,
+          "value": "email_log"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "start_next_step"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "agy04-existing-start",
+      "name": "Read Previously Claimed or Sent START Emails",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1070,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "id": "agy09-once",
+      "name": "Start Single Gmail Read",
+      "position": [
+        -840,
+        0
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return (function () { return [{ json: {} }]; })();"
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 100,
+        "simple": false,
+        "filters": {
+          "includeSpamTrash": true,
+          "q": "in:anywhere newer_than:14d -in:sent -in:drafts -in:trash in:anywhere -in:sent newer_than:7d"
+        },
+        "options": {
+          "downloadAttachments": false
+        }
+      },
+      "id": "agy04-gmail-poll",
+      "name": "Read Recent Campaign Replies",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -610,
+        0
+      ],
+      "webhookId": "e49d4932-dc70-4ea0-9969-67cdb889fb9f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GmclD5J7Nze5UXBd",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "agy09-parse",
+      "name": "Extract Campaign Replies",
+      "position": [
+        -380,
+        0
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return (function () {\n  const prior = new Set($('Read Previously Claimed or Sent START Emails').all().map(({ json }) => json.email_id));\n  const replies = new Map();\n  for (const [index, { json: mail }] of $input.all().entries()) {\n    const labels = mail.labelIds ?? [];\n    if (labels.some(label => ['SENT', 'DRAFT', 'TRASH'].includes(label))) continue;\n    const headers = Object.fromEntries(Object.entries(mail.headers ?? {}).map(([key, value]) =>\n      [key.toLowerCase(), String(value).replace(new RegExp('^' + key + ':\\\\s*', 'i'), '').trim()]));\n    const email = String(mail.from?.value?.[0]?.address ?? '').trim().toLowerCase();\n    const id = /\\[(LD-[A-Z0-9]+)\\]/i.exec(String(mail.subject ?? ''))?.[1].toUpperCase();\n    if (!email || !id || !mail.id || !(headers['in-reply-to'] || headers.references)) continue;\n    if (headers['auto-submitted'] && !/^no$/i.test(headers['auto-submitted'])) continue;\n    if (/bulk|junk|list/i.test(headers.precedence ?? '')) continue;\n    const html = String(mail.html ?? '').split(/<blockquote\\b|<div\\b[^>]*class=[\"'][^\"']*\\bgmail_quote\\b/i)[0]\n      .replace(/<(head|style)\\b[\\s\\S]*?<\\/\\1>/gi, '').replace(/<br\\b[^>]*>|<\\/(?:p|div|li)>/gi, '\\n').replace(/<[^>]+>/g, '').replace(/&nbsp;|&#160;/gi, ' ');\n    const line = (String(mail.text ?? '').trim() || html).split(/\\r?\\n/)\n      .map(value => value.replace(/\\p{Cf}/gu, '').trim()).find(Boolean) ?? '';\n    const start = /^(?:start|ابدأ|ابدا)(?=$|[\\s:,.!؟—-])/iu.test(line);\n    if (labels.includes('SPAM') && !(start && /^mx\\.google\\.com\\s*;/i.test(headers['authentication-results'] ?? '')\n      && /\\bdmarc=pass\\b/i.test(headers['authentication-results']))) continue;\n    const key = id + '|' + email;\n    const reply = { lead_id: id, email, message_id: mail.id, start: start && !prior.has('EM-' + id + '-start'), arabic: /[\\u0600-\\u06ff]/.test(line) };\n    if (!replies.has(key) || (reply.start && !replies.get(key).json.start)) replies.set(key, { json: reply, pairedItem: { item: index } });\n  }\n  return [...replies.values()];\n})();"
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "mode": "name",
+          "__rl": true,
+          "value": "leads"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead_id",
+              "keyValue": "={{ $json.lead_id }}"
+            },
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "agy04-reply-get",
+      "name": "Find Lead by Sender Email",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -150,
+        0
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const reply = $('Extract Campaign Replies').item.json;\nconst status = String($json.status ?? '').toLowerCase();\nconst unsubscribed = ['true', '1'].includes(String($json.unsubscribed).toLowerCase()) || status === 'unsubscribed';\nconst known = Boolean($json.lead_id && !unsubscribed && status !== 'start_requested' && (reply.start || status !== 'replied'));\nreturn { json: { ...reply, known, previous_status: $json.status, client_id: $json.client_id, next_status: reply.start ? 'start_requested' : 'replied' } };"
+      },
+      "id": "agy04-reply-select",
+      "name": "Select Known Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.known }}",
+              "id": "agy04-known-reply",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "id": "agy04-reply-if",
+      "name": "Sender Is a Known Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        310,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "mode": "name",
+          "__rl": true,
+          "value": "leads"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead_id",
+              "keyValue": "={{ $json.lead_id }}"
+            },
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.email }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "={{ $json.previous_status }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.next_status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "score_reason",
+              "displayName": "score_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "unsubscribed",
+              "displayName": "unsubscribed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "agy04-reply-update",
+      "name": "Mark Known Lead Replied",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const reply = $('Select Known Lead').item.json;\nreturn {json:{email_id:'EM-'+reply.lead_id+'-reply-'+reply.message_id,lead_id:reply.lead_id,client_id:reply.client_id,type:'reply',subject:'Known lead reply received',status:'replied',sent_at:new Date().toISOString()}};"
+      },
+      "id": "agy04-reply-log-code",
+      "name": "Prepare Reply Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        770,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "mode": "name",
+          "__rl": true,
+          "value": "email_log"
+        },
+        "columns": {
+          "value": {
+            "email_id": "={{ $json.email_id }}",
+            "subject": "={{ $json.subject }}",
+            "lead_id": "={{ $json.lead_id }}",
+            "status": "={{ $json.status }}",
+            "type": "={{ $json.type }}",
+            "client_id": "={{ $json.client_id }}",
+            "sent_at": "={{ $json.sent_at }}"
+          },
+          "schema": [
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "email_id",
+              "id": "email_id"
+            },
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "lead_id",
+              "id": "lead_id"
+            },
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "client_id",
+              "id": "client_id"
+            },
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "type",
+              "id": "type"
+            },
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "subject",
+              "id": "subject"
+            },
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "status",
+              "id": "status"
+            },
+            {
+              "type": "date",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "sent_at",
+              "id": "sent_at"
+            }
+          ],
+          "mappingMode": "defineBelow"
+        },
+        "options": {}
+      },
+      "id": "agy04-reply-log",
+      "name": "Log Known Lead Reply",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1000,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "agy04-do-start",
+              "leftValue": "={{ $('Select Known Lead').item.json.start }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              },
+              "rightValue": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "agy04-wants-start",
+      "name": "Requested Next Step?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1230,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const reply = $('Select Known Lead').item.json;\nconst campaign = reply;\nconst arabic = campaign.arabic || /[\\u0600-\\u06ff]/.test(String($('Mark Known Lead Replied').item.json.name ?? ''));\nconst subject = arabic ? 'الخطوة الجاية مع Agency Flow' : 'Your next step with Agency Flow';\nconst message = arabic\n  ? 'أهلًا! وصلنا إنك حابب تبدأ مع Agency Flow. رد علينا بتلات حاجات: اسم نشاطك ومجاله، المنصة اللي عايز تبدأ بيها، وأول هدف للمحتوى. هنراجع التفاصيل معاك قبل الاتفاق على الخدمة.'\n  : 'Thanks for letting Agency Flow know you’d like to get started. Reply with three details: your business name and industry, the platform you want to start with, and your first content goal. We’ll review the details with you before agreeing on the scope.';\nreturn {json:{email:reply.email,lead_id:reply.lead_id,client_id:reply.client_id,from_email:'agency@example.com',subject,message}};"
+      },
+      "id": "agy04-prepare-start",
+      "name": "Build Getting Started Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Build Getting Started Email').item.json.from_email }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $json.subject }}",
+        "text": "={{ $json.message }}",
+        "emailFormat": "text",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "agy04-send-start",
+      "name": "Send Getting Started Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1690,
+        0
+      ],
+      "webhookId": "8bf627b3-4ec8-497c-afde-a1e46e15a4d9",
+      "credentials": {
+        "smtp": {
+          "id": "rEUUDpWvAwlakxpe",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const email = $('Build Getting Started Email').item.json;\nreturn {json:{email_id:'EM-'+email.lead_id+'-start',lead_id:email.lead_id,client_id:email.client_id,type:'start_next_step',subject:email.subject,status:'sent',sent_at:new Date().toISOString()}};"
+      },
+      "id": "agy04-prepare-start-log",
+      "name": "Prepare Getting Started Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "mode": "name",
+          "__rl": true,
+          "value": "email_log"
+        },
+        "columns": {
+          "value": {
+            "email_id": "={{ $json.email_id }}",
+            "subject": "={{ $json.subject }}",
+            "lead_id": "={{ $json.lead_id }}",
+            "status": "={{ $json.status }}",
+            "type": "={{ $json.type }}",
+            "client_id": "={{ $json.client_id }}",
+            "sent_at": "={{ $json.sent_at }}"
+          },
+          "schema": [
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "email_id",
+              "id": "email_id"
+            },
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "lead_id",
+              "id": "lead_id"
+            },
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "client_id",
+              "id": "client_id"
+            },
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "type",
+              "id": "type"
+            },
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "subject",
+              "id": "subject"
+            },
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "status",
+              "id": "status"
+            },
+            {
+              "type": "date",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "sent_at",
+              "id": "sent_at"
+            }
+          ],
+          "mappingMode": "defineBelow"
+        },
+        "options": {}
+      },
+      "id": "agy04-save-start-log",
+      "name": "Log Getting Started Email",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2150,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "mode": "name",
+          "__rl": true,
+          "value": "leads"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead_id",
+              "keyValue": "={{ $json.lead_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "start_requested"
+            }
+          ]
+        },
+        "columns": {
+          "value": {
+            "status": "replied"
+          },
+          "schema": [
+            {
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": false,
+              "required": false,
+              "defaultMatch": false,
+              "displayName": "status",
+              "id": "status"
+            }
+          ],
+          "mappingMode": "defineBelow"
+        },
+        "options": {}
+      },
+      "id": "agy04-finish-start",
+      "name": "Finish START Reply",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2380,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,472 @@
+[
+  {
+    "name": "WF3 - Visual Creator and Publishing",
+    "nodes": [
+      {
+        "parameters": {
+          "inputSource": "passthrough"
+        },
+        "name": "When Called",
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          0,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "resource": "row",
+          "operation": "get",
+          "tableId": "content_calendar",
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "content_id",
+                "condition": "equals",
+                "keyValue": "={{ $json.content_id }}"
+              }
+            ]
+          }
+        },
+        "name": "Get Content",
+        "type": "n8n-nodes-base.n8nTrainingCustomerDatastore",
+        "typeVersion": 1,
+        "position": [
+          220,
+          300
+        ],
+        "notes": "Reads content row from content_calendar Data Table"
+      },
+      {
+        "parameters": {
+          "resource": "row",
+          "operation": "get",
+          "tableId": "clients",
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "client_id",
+                "condition": "equals",
+                "keyValue": "={{ $('Get Content').first().json.client_id }}"
+              }
+            ]
+          }
+        },
+        "name": "Get Client",
+        "type": "n8n-nodes-base.n8nTrainingCustomerDatastore",
+        "typeVersion": 1,
+        "position": [
+          440,
+          300
+        ],
+        "notes": "Reads client row from clients Data Table"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "=Write ONE detailed English image-generation prompt (max 60 words) for a social media post image. Do not include any text, words or logos in the image. Platform: {{ $('Get Content').first().json.platform }}. Post text: {{ $('Get Content').first().json.body }}. Return only the prompt."
+        },
+        "name": "Create Image Prompt",
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.5,
+        "position": [
+          660,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "model": "llama-3.3-70b-versatile",
+          "options": {}
+        },
+        "name": "Groq Chat Model",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+        "typeVersion": 1,
+        "position": [
+          680,
+          520
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const prompt = $input.first().json.text.trim().replace(/\\s+/g, ' ').slice(0, 400);\nconst url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) + '?width=1024&height=1024&nologo=true&seed=' + Math.floor(Math.random() * 100000);\nreturn [{ json: { image_prompt: prompt, image_url: url } }];"
+        },
+        "name": "Build Image URL",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1000,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "resource": "row",
+          "operation": "upsert",
+          "tableId": "content_calendar",
+          "dataMode": "defineBelow",
+          "valuesToSend": {
+            "values": [
+              {
+                "column": "content_id",
+                "value": "={{ $('Get Content').first().json.content_id }}"
+              },
+              {
+                "column": "image_prompt",
+                "value": "={{ $json.image_prompt }}"
+              },
+              {
+                "column": "image_url",
+                "value": "={{ $json.image_url }}"
+              }
+            ]
+          },
+          "options": {
+            "queryBatching": "independently"
+          }
+        },
+        "name": "Save Image Info",
+        "type": "n8n-nodes-base.n8nTrainingCustomerDatastore",
+        "typeVersion": 1,
+        "position": [
+          1220,
+          300
+        ],
+        "notes": "Saves image_prompt and image_url to content_calendar Data Table"
+      },
+      {
+        "parameters": {
+          "operation": "sendPhoto",
+          "chatId": "={{ $('Get Client').first().json.telegram_chat_id }}",
+          "file": "={{ $('Build Image URL').first().json.image_url }}",
+          "additionalFields": {
+            "caption": "={{ 'Draft for ' + $('Get Content').first().json.platform }}"
+          }
+        },
+        "name": "Send Image to Client",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1440,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "resource": "message",
+          "operation": "sendAndWait",
+          "chatId": "={{ $('Get Client').first().json.telegram_chat_id }}",
+          "message": "={{ 'Approve this post for ' + $('Get Content').first().json.platform + '?\\n\\n' + $('Get Content').first().json.body + '\\n\\n' + ($('Get Content').first().json.hashtags || '') }}",
+          "responseType": "approval",
+          "approvalOptions": {
+            "values": {
+              "approvalType": "double",
+              "approveLabel": "✅ Approve",
+              "disapproveLabel": "❌ Reject"
+            }
+          },
+          "options": {}
+        },
+        "name": "Ask for Approval",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1660,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict"
+            },
+            "conditions": [
+              {
+                "id": "approved-check",
+                "leftValue": "={{ $json.data.approved }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "name": "Approved?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2,
+        "position": [
+          1880,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "resource": "row",
+          "operation": "upsert",
+          "tableId": "content_calendar",
+          "dataMode": "defineBelow",
+          "valuesToSend": {
+            "values": [
+              {
+                "column": "content_id",
+                "value": "={{ $('Get Content').first().json.content_id }}"
+              },
+              {
+                "column": "status",
+                "value": "approved"
+              }
+            ]
+          },
+          "options": {
+            "queryBatching": "independently"
+          }
+        },
+        "name": "Mark Approved",
+        "type": "n8n-nodes-base.n8nTrainingCustomerDatastore",
+        "typeVersion": 1,
+        "position": [
+          2100,
+          200
+        ],
+        "notes": "Updates status to 'approved' in content_calendar Data Table"
+      },
+      {
+        "parameters": {
+          "operation": "sendPhoto",
+          "chatId": "@ai_agency_demo_2026",
+          "file": "={{ $('Build Image URL').first().json.image_url }}",
+          "additionalFields": {
+            "caption": "={{ ($('Get Content').first().json.body + '\\n\\n' + ($('Get Content').first().json.hashtags || '')).slice(0, 1000) }}"
+          }
+        },
+        "name": "Publish to Channel",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          2320,
+          200
+        ]
+      },
+      {
+        "parameters": {
+          "resource": "row",
+          "operation": "upsert",
+          "tableId": "content_calendar",
+          "dataMode": "defineBelow",
+          "valuesToSend": {
+            "values": [
+              {
+                "column": "content_id",
+                "value": "={{ $('Get Content').first().json.content_id }}"
+              },
+              {
+                "column": "status",
+                "value": "published"
+              },
+              {
+                "column": "published_at",
+                "value": "={{ $now.toISO() }}"
+              }
+            ]
+          },
+          "options": {
+            "queryBatching": "independently"
+          }
+        },
+        "name": "Mark Published",
+        "type": "n8n-nodes-base.n8nTrainingCustomerDatastore",
+        "typeVersion": 1,
+        "position": [
+          2540,
+          200
+        ],
+        "notes": "Updates status to 'published' and sets published_at in content_calendar Data Table"
+      },
+      {
+        "parameters": {
+          "resource": "row",
+          "operation": "upsert",
+          "tableId": "content_calendar",
+          "dataMode": "defineBelow",
+          "valuesToSend": {
+            "values": [
+              {
+                "column": "content_id",
+                "value": "={{ $('Get Content').first().json.content_id }}"
+              },
+              {
+                "column": "status",
+                "value": "rejected"
+              }
+            ]
+          },
+          "options": {
+            "queryBatching": "independently"
+          }
+        },
+        "name": "Mark Rejected",
+        "type": "n8n-nodes-base.n8nTrainingCustomerDatastore",
+        "typeVersion": 1,
+        "position": [
+          2100,
+          420
+        ],
+        "notes": "Updates status to 'rejected' in content_calendar Data Table"
+      }
+    ],
+    "connections": {
+      "When Called": {
+        "main": [
+          [
+            {
+              "node": "Get Content",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Content": {
+        "main": [
+          [
+            {
+              "node": "Get Client",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Client": {
+        "main": [
+          [
+            {
+              "node": "Create Image Prompt",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Groq Chat Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Create Image Prompt",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Create Image Prompt": {
+        "main": [
+          [
+            {
+              "node": "Build Image URL",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Image URL": {
+        "main": [
+          [
+            {
+              "node": "Save Image Info",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Save Image Info": {
+        "main": [
+          [
+            {
+              "node": "Send Image to Client",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Send Image to Client": {
+        "main": [
+          [
+            {
+              "node": "Ask for Approval",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Ask for Approval": {
+        "main": [
+          [
+            {
+              "node": "Approved?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Approved?": {
+        "main": [
+          [
+            {
+              "node": "Mark Approved",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Mark Rejected",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mark Approved": {
+        "main": [
+          [
+            {
+              "node": "Publish to Channel",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Publish to Channel": {
+        "main": [
+          [
+            {
+              "node": "Mark Published",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "id": "WF3VisualCreator"
+  }
+]

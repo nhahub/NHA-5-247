@@ -1,0 +1,146 @@
+{
+  "name": "AGY-99 Error Handler",
+  "nodes": [
+    {
+      "id": "9f53a6f1-4a53-4ad5-a868-3c3523512867",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c487c0f9-b8c0-402c-830b-60a923de87b4",
+      "name": "Build Error Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const input = $json.body && typeof $json.body === 'object' ? $json.body : $json;\nconst execution = input.execution || {};\nconst workflow = input.workflow || {};\nconst err = execution.error || input.error || {};\nconst message = String(err.message || input.message || 'Unspecified workflow failure').slice(0, 700);\nconst findTaskId = (value, depth=0) => {\n  if (!value || depth > 12 || typeof value !== 'object') return null;\n  if (typeof value.task_id === 'string' && value.task_id.trim()) return value.task_id;\n  for (const child of Object.values(value)) { const found=findTaskId(child,depth+1); if(found) return found; }\n  return null;\n};\nconst taskIdFromMessage = message.match(/(?:task[_ -]?id|taskId)\\s*[=:]\\s*([A-Za-z0-9_-]+)/i)?.[1] || null;\nconst taskId = String(input.task_id || findTaskId(execution.data?.resultData?.runData) || taskIdFromMessage || '__NO_TASK__');\nconst name = String(workflow.name || input.workflow_name || 'Unknown workflow');\nconst lastNode = String(execution.lastNodeExecuted || input.lastNodeExecuted || 'Unknown node');\nconst executionUrl = String(execution.url || input.execution_url || '');\nconst html = value => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\nreturn [{json:{task_id:taskId,status:'failed',error:`${name} / ${lastNode}: ${message}`.slice(0,1000),alert_text:`<b>n8n workflow failed</b>\\nWorkflow: ${html(name)}\\nNode: ${html(lastNode)}\\nError: ${html(message)}${executionUrl ? `\\nExecution: ${html(executionUrl)}` : ''}`.slice(0,3500)}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "dc76c031-68a9-4057-82fa-f85ea63b2e28",
+      "name": "Mark Matching Task Failed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "resource": "row",
+        "operation": "update",
+        "matchType": "allConditions",
+        "columns": {
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "display": true,
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "display": true,
+              "required": false,
+              "defaultMatch": false
+            }
+          ],
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "failed",
+            "error": "={{ $json.error }}"
+          }
+        },
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "tasks"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "task_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.task_id }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "82ae63d6-1e4a-4296-841d-c1cb05fb126b",
+      "name": "Send Telegram Error Alert",
+      "webhookId": "4d26d7b2-353a-4cdb-b69f-1385bce17b93",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        240
+      ],
+      "parameters": {
+        "text": "={{ $json.alert_text }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        },
+        "chatId": "1252949483"
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "BeLi2LuQS7l9dOtb",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Build Error Alert": {
+      "main": [
+        [
+          {
+            "node": "Mark Matching Task Failed",
+            "index": 0,
+            "type": "main"
+          },
+          {
+            "node": "Send Telegram Error Alert",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build Error Alert",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "timezone": "Africa/Cairo",
+    "executionOrder": "v1"
+  }
+}

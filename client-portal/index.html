@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#132321">
+  <meta name="description" content="Agency Flow تساعد نشاطك في كتابة المحتوى ومراجعته ومتابعة العملاء المحتملين.">
+  <title>Agency Flow | محتوى يبدأ من فكرتك</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header" id="top">
+    <a class="brand" href="#top" aria-label="Agency Flow الرئيسية"><span class="brand-mark">af.</span>agency flow</a>
+    <nav aria-label="التنقل الرئيسي"><a href="#services">الخدمات</a><a href="#process">طريقة العمل</a><a href="#workspace">مساحة العميل</a></nav>
+    <button class="header-chat" type="button" data-open-chat>اسألنا عن الخدمة</button>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy"><h1>من فكرتك الصغيرة<br>لمحتوى <em>يعبر عنك.</em></h1><p>قول لنا عايز تتكلم عن إيه بالضبط، ولمين، وفين. نجهز المحتوى ونراجعه، والقرار الأخير بالنشر عندك.</p><div class="actions"><a class="button primary" href="http://localhost:5678/form/client-brief" target="_blank" rel="noopener">ابدأ بريف المحتوى</a><button class="button secondary" type="button" data-open-chat>عندك سؤال؟ افتح الشات</button></div><small>الروابط المحلية تعمل على الجهاز الذي يشغّل n8n.</small></div>
+      <div class="hero-art"><div class="idea-sheet"><span>الفكرة</span><strong>عرّف الناس على الجديد عندك</strong><p>إيه اللي يميزه؟ مين الجمهور؟ وإيه الخطوة اللي تحبهم يعملوها؟</p></div><div class="content-sheet"><span>بعد المراجعة</span><strong>رسالة أوضح. محتوى أقرب لنشاطك.</strong><p>مسودة مناسبة للمنصة واللغة والصوت اللي تختاره.</p><b>موافقتك أولًا</b></div></div>
+    </section>
+    <section class="section-wrap services" id="services"><div class="section-heading"><h2>كل خطوة مبنية على تفاصيل شغلك.</h2><p>من البريف للمسودة، ثم المراجعة والموافقة والمتابعة.</p></div><div class="service-list"><article><span>١</span><div><h3>كتابة المحتوى</h3><p>منشورات ونص إعلاني ومدونة حسب موضوع الحملة والجمهور والمنصات المطلوبة.</p></div></article><article><span>٢</span><div><h3>مراجعة وموافقة</h3><p>فحص اللغة والنبرة والكلمات الممنوعة، ثم موافقتك قبل النشر التجريبي.</p></div></article><article><span>٣</span><div><h3>ليدز وتقارير</h3><p>تسجيل العملاء المحتملين ومتابعتهم بالبريد، مع تقرير أسبوعي للنشاط.</p></div></article></div></section>
+    <section class="section-wrap brief-section" id="process"><div><h2>مش مجرد اسم النشاط وهدف عام.</h2><p>البريف بيسألك عن موضوع الحملة نفسه. اختار التعريف بالنشاط، منتج، خدمة، عرض، فعالية، أو فكرة خاصة. اكتب الحقائق المهمة وما تريد من الجمهور فعله.</p><a class="text-link" href="http://localhost:5678/form/client-brief" target="_blank" rel="noopener">املأ البريف المفصّل</a></div><div class="brief-example"><strong>مثال لبريف مفيد</strong><p>الموضوع <b>منتج جديد</b></p><p>التفاصيل <b>المزايا والسعر إن وجد ووقت توفره</b></p><p>المنصة <b>Instagram أو Telegram أو غيرهما</b></p><p>المطلوب <b>زيارة أو حجز أو رسالة</b></p></div></section>
+    <section class="section-wrap workspace" id="workspace"><div class="section-heading"><h2>مساحة العميل</h2><p>اختار الخطوة المناسبة لك.</p></div><div class="workspace-links"><a href="http://localhost:5678/form/client-brief" target="_blank" rel="noopener"><strong>بريف جديد</strong><span>حدد موضوع الحملة وتفاصيلها</span></a><a href="http://localhost:5678/form/agency-lead-form" target="_blank" rel="noopener"><strong>تسجيل ليد</strong><span>سجّل شخص مهتم بخدمات الوكالة وابدأ متابعته</span></a><a href="http://localhost:5678/form/agency-status-page" target="_blank" rel="noopener"><strong>حالة الطلب</strong><span>راجع المسودات والصور وروابط النشر</span></a><a href="https://t.me/ai_agency_demo_2026" target="_blank" rel="noopener"><strong>قناة التجربة</strong><span>شاهد المنشورات المعتمدة</span></a></div></section>
+    <section class="section-wrap report-section"><div><h2>ملخص الأسبوع في مكان واحد.</h2><p>اكتب البريد اللي استخدمته في البريف. لو عايز تجرّب ببيانات وهمية، استخدم CL-DEMO-001 عشان التقرير يوصل للوكالة فقط.</p></div><form id="report-form" action="http://localhost:5678/webhook/agency-weekly-report" method="post" target="_blank"><label for="report-lookup">البريد الإلكتروني أو كود العميل</label><input id="report-lookup" name="lookup" type="text" required placeholder="name@example.com" autocomplete="off" dir="ltr"><label class="confirm"><input type="checkbox" required><span>أوافق على إرسال التقرير لبريد العميل المسجّل وبريد الوكالة وإشعار تيليجرام.</span></label><button class="button primary" type="submit">شغّل التقرير التجريبي</button></form></section>
+  </main>
+  <footer><strong>agency flow</strong><p>محتوى يبدأ من فكرتك، ويمر بموافقتك.</p><span id="year"></span></footer>
+  <button class="chat-launcher" type="button" data-open-chat>اسألنا عن الخدمة</button>
+  <section class="chat-panel" id="chat-panel" role="dialog" aria-label="شات خدمات Agency Flow" aria-modal="false" hidden><div class="chat-header"><div><strong>اسأل عن خدماتنا</strong><span>مساعد معلومات عن الخدمة</span></div><button id="chat-close" type="button" aria-label="إغلاق الشات">×</button></div><div class="chat-messages" id="chat-messages" aria-live="polite"><div class="message bot">أهلاً بيك. اسألني عن كتابة المحتوى، المراجعة، الليدز، أو التقارير.</div></div><div class="chat-suggestions"><button type="button" data-question="إيه الخدمات المتاحة؟">الخدمات</button><button type="button" data-question="إزاي أبدأ؟">أبدأ إزاي؟</button><button type="button" data-question="هل بتنشروا من غير موافقتي؟">الموافقة</button></div><form id="chat-form"><label class="visually-hidden" for="chat-input">رسالتك</label><input id="chat-input" maxlength="400" placeholder="اكتب سؤالك هنا" autocomplete="off" required><button type="submit">إرسال</button></form></section>
+</body>
+</html>
