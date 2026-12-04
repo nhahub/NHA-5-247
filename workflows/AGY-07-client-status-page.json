@@ -1,0 +1,278 @@
+{
+  "name": "AGY-07 Client Status Page",
+  "nodes": [
+    {
+      "id": "agy07-form",
+      "name": "Status Page Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -880,
+        0
+      ],
+      "parameters": {
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "اعرض حالة الطلب",
+          "path": "agency-status-page",
+          "customCss": ":root { --color-background:#f3f5ee; --color-card-bg:#fff; --color-card-border:#dce3d8; --color-header:#173d36; --color-submit-btn-bg:#173d36; --color-input-border:#aebfb3; --border-radius-card:18px; } .form-header {direction:rtl} .form-group {text-align:right}"
+        },
+        "formTitle": "حالة طلب المحتوى",
+        "responseMode": "lastNode",
+        "formDescription": "اكتب البريد الذي استخدمته في البريف. أضف رقم الطلب لعرض المسودات والنصوص وروابط النشر.",
+        "formFields": {
+          "values": [
+            {
+              "requiredField": true,
+              "fieldType": "email",
+              "fieldLabel": "البريد الإلكتروني"
+            },
+            {
+              "fieldType": "text",
+              "fieldLabel": "رقم الطلب (اختياري)",
+              "placeholder": "TK-20261125-149830"
+            }
+          ]
+        }
+      },
+      "webhookId": "8e2bffff-c916-4e47-8b5e-c1f5d469b132"
+    },
+    {
+      "id": "agy07-normalize",
+      "name": "Normalize Status Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const input = $json.body && typeof $json.body === 'object' ? $json.body : $json;\nconst email = String(input['البريد الإلكتروني'] || input.contact_email || input.email || input['field-0'] || '').trim().toLowerCase();\nconst taskId = String(input['رقم الطلب (اختياري)'] || input.task_id || input['field-1'] || '').trim().toUpperCase();\nreturn [{json:{contact_email:email,task_id:taskId}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy07-client",
+      "name": "Get Client for Status Page",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        -400,
+        -120
+      ],
+      "parameters": {
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "contact_email",
+              "keyValue": "={{ $('Normalize Status Request').first().json.contact_email }}",
+              "condition": "eq"
+            }
+          ]
+        },
+        "returnAll": true,
+        "resource": "row",
+        "dataTableId": {
+          "mode": "name",
+          "__rl": true,
+          "value": "clients"
+        },
+        "options": {},
+        "operation": "get"
+      }
+    },
+    {
+      "id": "agy07-tasks",
+      "name": "Get Latest Client Tasks",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        -160,
+        -120
+      ],
+      "parameters": {
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "client_id",
+              "keyValue": "={{ $('Get Client for Status Page').first().json.client_id || '__unknown__' }}",
+              "condition": "eq"
+            }
+          ]
+        },
+        "returnAll": true,
+        "resource": "row",
+        "dataTableId": {
+          "mode": "name",
+          "__rl": true,
+          "value": "tasks"
+        },
+        "options": {},
+        "operation": "get"
+      }
+    },
+    {
+      "id": "agy07-content",
+      "name": "Get Client Content",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        80,
+        -120
+      ],
+      "parameters": {
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "client_id",
+              "keyValue": "={{ $('Get Client for Status Page').first().json.client_id || '__unknown__' }}",
+              "condition": "eq"
+            }
+          ]
+        },
+        "returnAll": true,
+        "resource": "row",
+        "dataTableId": {
+          "mode": "name",
+          "__rl": true,
+          "value": "content_calendar"
+        },
+        "options": {},
+        "operation": "get"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "agy07-summary",
+      "name": "Build Status Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const request = $('Normalize Status Request').first().json;\nconst client = $('Get Client for Status Page').first().json;\nconst escape = value => String(value ?? '').replace(/[&<>\"']/g, character => ({\n  '&':'&amp;', '<':'&lt;', '>':'&gt;', '\"':'&quot;', \"'\":'&#39;'\n})[character]);\nconst statusLabels = {\n  Published:['تم النشر','published'], Approved:['تمت الموافقة','approved'],\n  Pending_Approval:['بانتظار الموافقة','pending'], QA_Passed:['اجتاز المراجعة','approved'],\n  QA_Failed:['يحتاج تعديل','failed'], Rejected:['مرفوض','failed'], Draft:['مسودة','draft']\n};\nconst platforms = {blog:'مقال',ad:'إعلان',facebook:'فيسبوك',instagram:'إنستغرام',telegram:'تيليجرام',linkedin:'لينكدإن',x:'إكس'};\nconst date = value => {\n  const parsed = new Date(value ?? '');\n  return Number.isFinite(parsed.getTime())\n    ? new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium',timeZone:'Africa/Cairo'}).format(parsed)\n    : '';\n};\nfunction safeUrl(value, published = false) {\n  const url = String(value ?? '').trim();\n  const match = /^https:\\/\\/([a-z0-9.-]+)(?::[0-9]+)?(?:[/?#][^\\s\\\\]*)?$/i.exec(url);\n  return match && (!published || match[1].toLowerCase() === 't.me') ? escape(url) : '';\n}\nconst isClient = Boolean(client.client_id && request.contact_email && request.contact_email === String(client.contact_email || '').toLowerCase());\nconst tasks = isClient ? $('Get Latest Client Tasks').all().map(item => item.json).filter(task => task.task_id && task.client_id === client.client_id) : [];\nconst content = isClient ? [...new Map($input.all().map(item => item.json)\n  .filter(item => item.content_id && item.client_id === client.client_id)\n  .map(item => [item.content_id,item])).values()] : [];\nconst task = request.task_id ? tasks.find(item => item.task_id === request.task_id) : null;\nconst selected = task ? content.filter(item => item.task_id === task.task_id) : [];\nconst metrics = [\n  [task ? 'قطع المحتوى في الطلب' : 'قطع المحتوى', (task ? selected : content).length],\n  ['بانتظار الموافقة', (task ? selected : content).filter(item => item.status === 'Pending_Approval').length],\n  ['تم النشر', (task ? selected : content).filter(item => item.status === 'Published').length]\n];\nfunction renderItem(item) {\n  const [status, tone] = statusLabels[item.status] || ['قيد المعالجة','draft'];\n  const image = safeUrl(item.image_url);\n  const publishedDate = item.status === 'Published' ? date(item.published_at) : '';\n  const link = item.status === 'Published' ? safeUrl(item.post_url, true) : '';\n  return `<article class=\"item\"><header class=\"item-head\"><div><div class=\"platform\">${escape(platforms[item.platform] || item.platform || 'محتوى')}</div><h3 dir=\"auto\">${escape(item.title || 'بدون عنوان')}</h3></div><span class=\"badge ${tone}\">${status}</span></header>\n  ${item.body ? `<div class=\"body\" dir=\"auto\">${escape(item.body)}</div>` : '<p class=\"muted\">النص غير متاح حاليًا.</p>'}\n  ${item.hashtags ? `<p class=\"tags\" dir=\"auto\">${escape(item.hashtags)}</p>` : ''}\n  ${publishedDate ? `<p class=\"muted published-date\">تاريخ النشر ${escape(publishedDate)}</p>` : ''}\n  ${image ? `<details class=\"visual\"><summary>معاينة الصورة</summary><img src=\"${image}\" alt=\"صورة المحتوى\" loading=\"lazy\" referrerpolicy=\"no-referrer\"><a href=\"${image}\" target=\"_blank\" rel=\"noopener noreferrer\">افتح الصورة في تبويب جديد</a></details>` : ''}\n  ${link ? `<div class=\"links\"><a href=\"${link}\" target=\"_blank\" rel=\"noopener noreferrer\">افتح المنشور على تيليجرام</a></div>` : ''}\n  </article>`;\n}\nlet main;\nif (!isClient || (request.task_id && !task)) {\n  main = '<section class=\"empty\"><h2>لم نجد النتيجة المطلوبة</h2><p>راجع البريد ورقم الطلب المستخدمين عند إرسال البريف، ثم جرّب مرة تانية.</p></section>';\n} else {\n  const header = `<section class=\"hero\"><h1>${task ? 'تفاصيل الطلب' : 'ملخص حالة المحتوى'}</h1><p dir=\"auto\">${escape(client.company || 'مساحة العميل')}</p>\n  ${task ? `<div class=\"reference\"><bdi>${escape(task.task_id)}</bdi> ${escape(date(task.started_at || task.createdAt))}</div>` : ''}</section>`;\n  const totals = `<dl class=\"metrics\">${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;\n  const detail = task\n    ? `<section class=\"results\"><h2>المحتوى الخاص بالطلب</h2>${selected.length ? selected.map(renderItem).join('') : '<p class=\"empty\">لسه مفيش محتوى محفوظ للطلب ده.</p>'}</section>`\n    : '<section class=\"empty\"><h2>عايز تشوف المسودات؟</h2><p>ارجع لصفحة البحث واكتب رقم الطلب مع نفس البريد الإلكتروني عشان تشوف كل قطعة محتوى بالتفصيل.</p><a href=\"/form/agency-status-page\">ابحث برقم الطلب</a></section>';\n  main = header + totals + detail;\n}\nconst html = `<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>حالة الطلب | Agency Flow</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#f3f5ee;color:#172e29;font:16px/1.75 \"Segoe UI\",Tahoma,sans-serif}a{color:#1b5b4a;text-underline-offset:4px}a:focus-visible{outline:3px solid #a7662e;outline-offset:4px}h1,h2,h3,p,dl,dd{margin:0}.frame{direction:rtl;max-width:1080px;margin:auto;padding:0 24px 60px}.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:25px 0}.brand{direction:ltr;font-weight:800;color:#173d36;text-decoration:none}.nav>a:last-child{font-size:.9rem}.hero{background:#173d36;color:#fff;border-radius:22px;padding:clamp(25px,5vw,62px)}h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1.2}.hero p{margin-top:14px;color:#d6e8de;font-size:1.2rem}.reference{margin-top:10px;color:#d6e8de;display:flex;gap:16px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border:1px solid #dce3d8;border-radius:16px;margin:24px 0 40px}.metrics div{padding:16px 22px}.metrics div+div{border-inline-start:1px solid #dce3d8}dt{color:#465e55}dd{font-size:1.9rem;font-weight:750}.results>h2{margin-bottom:18px}.item,.empty{background:#fff;border:1px solid #dce3d8;border-radius:16px;padding:clamp(16px,4vw,30px);margin-bottom:14px}.empty p{margin:8px 0}.item-head{display:flex;justify-content:space-between;align-items:start;gap:14px}.platform,.muted{color:#50655d}.badge{white-space:nowrap;border-radius:99px;padding:4px 11px;font-size:.87rem;background:#e7ece8}.published,.approved{background:#deefe5;color:#164b39}.pending{background:#fff0cf;color:#67430c}.failed{background:#f8e3dc;color:#782e23}.body{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:16px;padding-top:14px;border-top:1px solid #e2e7de}.tags,.links{margin-top:12px;overflow-wrap:anywhere}.links{display:flex;flex-wrap:wrap;gap:10px 22px}.tags{color:#44655a}.visual,.published-date{margin-top:14px}.visual summary{cursor:pointer;color:#1b5b4a;font-weight:650}.visual img{display:block;max-width:100%;width:380px;aspect-ratio:1;object-fit:contain;margin:12px 0;border-radius:10px;background:#e7ece5}@media(max-width:520px){.frame{padding-inline:14px}.metrics div{padding:10px 9px}dt{font-size:.8rem}.item-head{flex-wrap:wrap}}\n</style></head><body><main class=\"frame\"><nav class=\"nav\" aria-label=\"روابط الصفحة\"><a class=\"brand\" href=\"http://localhost:8088/\">agency flow</a><a href=\"/form/agency-status-page\">بحث جديد</a></nav>${main}</main></body></html>`;\nreturn [{json:{output:html}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy07-end",
+      "name": "Show Status Completion",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -120
+      ],
+      "parameters": {
+        "options": {
+          "appendAttribution": false,
+          "formTitle": "حالة الطلب | Agency Flow"
+        },
+        "operation": "completion",
+        "responseText": "={{ $json.output }}",
+        "respondWith": "showText"
+      },
+      "webhookId": "24d7796a-a047-4197-b051-202d397a13aa"
+    },
+    {
+      "id": "agy07-note",
+      "name": "Workflow Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -440
+      ],
+      "parameters": {
+        "content": "## AGY-07 Client Status Page\nEmail shows aggregate counts. An exact task ID matching the client is required for individual content previews. This local demo lookup is not account authentication.",
+        "height": 170,
+        "width": 520,
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "Normalize Status Request": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Get Client for Status Page"
+          }
+        ]
+      ]
+    },
+    "Status Page Form": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Normalize Status Request"
+          }
+        ]
+      ]
+    },
+    "Get Latest Client Tasks": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Get Client Content"
+          }
+        ]
+      ]
+    },
+    "Get Client Content": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Build Status Summary"
+          }
+        ]
+      ]
+    },
+    "Get Client for Status Page": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Get Latest Client Tasks"
+          }
+        ]
+      ]
+    },
+    "Build Status Summary": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Show Status Completion"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "errorWorkflow": "0alyxkcoCxrvOyQ3",
+    "timezone": "Africa/Cairo",
+    "executionOrder": "v1"
+  }
+}

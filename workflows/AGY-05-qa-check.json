@@ -1,0 +1,698 @@
+{
+  "name": "AGY-05 QA Check Agent",
+  "nodes": [
+    {
+      "id": "agy05-trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -720,
+        120
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "agy05-normalize",
+      "name": "Normalize QA Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const raw=$json.body&&typeof $json.body==='object'?$json.body:$json;if(!raw.task_id||!raw.client_id||!raw.brief)throw new Error('AGY-05 requires task_id, client_id, and brief.');\nreturn [{json:{task_id:String(raw.task_id),client_id:String(raw.client_id),brief:raw.brief,banned_words:raw.banned_words||raw.brief.banned_words||[],meta:raw.meta||{}}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-r0-in",
+      "name": "Prepare QA Round 0",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const x=$('Normalize QA Input').first().json;return [{json:{task_id:x.task_id,client_id:x.client_id,banned_words:x.banned_words,brief:x.brief,meta:{attempt:1,test_force_fail:x.meta.test_force_fail===true,test_force_fail_ids:x.meta.test_force_fail_ids||[]}}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-r0",
+      "name": "QA Round 0",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "mode": "once",
+        "workflowId": {
+          "mode": "id",
+          "value": "HR9VwVBYxuNA9uXU",
+          "__rl": true
+        }
+      }
+    },
+    {
+      "id": "agy05-inspect0",
+      "name": "Inspect QA Round 0",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const r=$json;return [{json:{...r,has_failures:Number(r.failed_count||0)>0}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-if0",
+      "name": "Any Failed Items After Round 0?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "failed0",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "leftValue": "={{ $json.has_failures }}",
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "version": 2,
+            "typeValidation": "strict"
+          }
+        }
+      }
+    },
+    {
+      "id": "agy05-done0",
+      "name": "Return QA Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -240
+      ],
+      "parameters": {
+        "jsCode": "const r=$('Inspect QA Round 0').first().json;return [{json:{ok:true,task_id:r.task_id,passed_count:r.passed_count,failed_count:r.failed_count,retries:0,items:r.items}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-prep-rewrite1",
+      "name": "Prepare Rewrite Attempt 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const r=$('Inspect QA Round 0').first().json,x=$('Normalize QA Input').first().json;\nreturn [{json:{task_id:x.task_id,client_id:x.client_id,brief:x.brief,meta:{attempt:2},payload:{failed_items:r.failed_items}}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-rewrite1",
+      "name": "Rewrite Failed Items 1",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        120
+      ],
+      "parameters": {
+        "source": "database",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "mode": "once",
+        "workflowId": {
+          "mode": "id",
+          "value": "jLKJdLV03cVr0FRO",
+          "__rl": true
+        }
+      }
+    },
+    {
+      "id": "agy05-r1-in",
+      "name": "Prepare QA Round 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const x=$('Normalize QA Input').first().json;return [{json:{task_id:x.task_id,client_id:x.client_id,banned_words:x.banned_words,brief:x.brief,meta:{attempt:2,test_force_fail:x.meta.test_force_fail===true,test_force_fail_ids:x.meta.test_force_fail_ids||[]}}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-r1",
+      "name": "QA Round 1",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        120
+      ],
+      "parameters": {
+        "source": "database",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "mode": "once",
+        "workflowId": {
+          "mode": "id",
+          "value": "HR9VwVBYxuNA9uXU",
+          "__rl": true
+        }
+      }
+    },
+    {
+      "id": "agy05-inspect1",
+      "name": "Inspect QA Round 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        120
+      ],
+      "parameters": {
+        "jsCode": "const r=$json;return [{json:{...r,has_failures:Number(r.failed_count||0)>0}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-if1",
+      "name": "Any Failed Items After Round 1?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        120
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "failed1",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "leftValue": "={{ $json.has_failures }}",
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "version": 2,
+            "typeValidation": "strict"
+          }
+        }
+      }
+    },
+    {
+      "id": "agy05-done1",
+      "name": "Return After One Rewrite",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const r=$('Inspect QA Round 1').first().json;return [{json:{ok:true,task_id:r.task_id,passed_count:r.passed_count,failed_count:r.failed_count,retries:1,items:r.items}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-prep-rewrite2",
+      "name": "Prepare Rewrite Attempt 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const r=$('Inspect QA Round 1').first().json,x=$('Normalize QA Input').first().json;\nreturn [{json:{task_id:x.task_id,client_id:x.client_id,brief:x.brief,meta:{attempt:3},payload:{failed_items:r.failed_items}}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-rewrite2",
+      "name": "Rewrite Failed Items 2",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        360
+      ],
+      "parameters": {
+        "source": "database",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "mode": "once",
+        "workflowId": {
+          "mode": "id",
+          "value": "jLKJdLV03cVr0FRO",
+          "__rl": true
+        }
+      }
+    },
+    {
+      "id": "agy05-r2-in",
+      "name": "Prepare QA Round 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const x=$('Normalize QA Input').first().json;return [{json:{task_id:x.task_id,client_id:x.client_id,banned_words:x.banned_words,brief:x.brief,meta:{attempt:3,test_force_fail:x.meta.test_force_fail===true,test_force_fail_ids:x.meta.test_force_fail_ids||[]}}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-r2",
+      "name": "QA Round 2",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2880,
+        360
+      ],
+      "parameters": {
+        "source": "database",
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "mode": "once",
+        "workflowId": {
+          "mode": "id",
+          "value": "HR9VwVBYxuNA9uXU",
+          "__rl": true
+        }
+      }
+    },
+    {
+      "id": "agy05-inspect2",
+      "name": "Inspect QA Round 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const r=$json;return [{json:{...r,has_failures:Number(r.failed_count||0)>0}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-if2",
+      "name": "Still Failed After Two Rewrites?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3360,
+        360
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "failed2",
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "leftValue": "={{ $json.has_failures }}",
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "version": 2,
+            "typeValidation": "strict"
+          }
+        }
+      }
+    },
+    {
+      "id": "agy05-notify-prep",
+      "name": "Build Retry Exhausted Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const r=$('Inspect QA Round 2').first().json;const ids=(r.failed_items||[]).map(x=>x.content_id).join(', ');\nreturn [{json:{task_id:r.task_id,failed_count:r.failed_count,alert_text:`QA still failed after 2 rewrite attempts for task ${r.task_id}. Failed content: ${ids}`}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-alert",
+      "name": "Send QA Retry Exhausted Alert",
+      "webhookId": "7b39aa75-4c82-49fe-9e4b-243b94487f9e",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3840,
+        240
+      ],
+      "parameters": {
+        "text": "={{ $json.alert_text }}",
+        "chatId": "1184294849",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "BeLi2LuQS7l9dOtb",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "id": "agy05-done2",
+      "name": "Return After Two Rewrites",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        520
+      ],
+      "parameters": {
+        "jsCode": "const r=$('Inspect QA Round 2').first().json;return [{json:{ok:true,task_id:r.task_id,passed_count:r.passed_count,failed_count:r.failed_count,retries:2,items:r.items}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy05-note",
+      "name": "Workflow Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -480
+      ],
+      "parameters": {
+        "height": 190,
+        "content": "## AGY-05 QA Check Agent\nOwner: Member 5\nChecks a whole task batch; only failed content IDs are sent to AGY-02.\nMaximum 2 rewrites. Still-failed items stay QA_Failed and trigger Telegram alert.\nLLM calls: initial writer + 3 QA rounds + 2 rewrite calls = at most 6 gateway calls per brief.",
+        "width": 480,
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "Inspect QA Round 1": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Any Failed Items After Round 1?"
+          }
+        ]
+      ]
+    },
+    "Prepare Rewrite Attempt 2": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Rewrite Failed Items 2"
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Normalize QA Input"
+          }
+        ]
+      ]
+    },
+    "Send QA Retry Exhausted Alert": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Return After Two Rewrites"
+          }
+        ]
+      ]
+    },
+    "Rewrite Failed Items 2": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Prepare QA Round 2"
+          }
+        ]
+      ]
+    },
+    "Inspect QA Round 2": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Still Failed After Two Rewrites?"
+          }
+        ]
+      ]
+    },
+    "Prepare QA Round 0": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "QA Round 0"
+          }
+        ]
+      ]
+    },
+    "Build Retry Exhausted Alert": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Send QA Retry Exhausted Alert"
+          }
+        ]
+      ]
+    },
+    "Rewrite Failed Items 1": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Prepare QA Round 1"
+          }
+        ]
+      ]
+    },
+    "QA Round 1": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Inspect QA Round 1"
+          }
+        ]
+      ]
+    },
+    "Prepare QA Round 2": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "QA Round 2"
+          }
+        ]
+      ]
+    },
+    "Any Failed Items After Round 0?": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Prepare Rewrite Attempt 1"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Return QA Result"
+          }
+        ]
+      ]
+    },
+    "Any Failed Items After Round 1?": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Prepare Rewrite Attempt 2"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Return After One Rewrite"
+          }
+        ]
+      ]
+    },
+    "Inspect QA Round 0": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Any Failed Items After Round 0?"
+          }
+        ]
+      ]
+    },
+    "Normalize QA Input": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Prepare QA Round 0"
+          }
+        ]
+      ]
+    },
+    "QA Round 2": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Inspect QA Round 2"
+          }
+        ]
+      ]
+    },
+    "Still Failed After Two Rewrites?": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Build Retry Exhausted Alert"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Return After Two Rewrites"
+          }
+        ]
+      ]
+    },
+    "Prepare Rewrite Attempt 1": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Rewrite Failed Items 1"
+          }
+        ]
+      ]
+    },
+    "Prepare QA Round 1": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "QA Round 1"
+          }
+        ]
+      ]
+    },
+    "QA Round 0": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "type": "main",
+            "node": "Inspect QA Round 0"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "errorWorkflow": "0alyxkcoCxrvOyQ3",
+    "timezone": "Africa/Cairo",
+    "executionOrder": "v1"
+  }
+}

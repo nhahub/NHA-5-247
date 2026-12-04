@@ -1,0 +1,20 @@
+[
+  {
+    "client_id": "CL-1TCA9IX",
+    "name": "Nour Demo",
+    "email": "lead-test@example.com",
+    "company": "Example Studio",
+    "message": "I would like a quote for a social media content package next month.",
+    "source": "synthetic_test",
+    "test_mode": true
+  },
+  {
+    "client_id": "CL-0KC3HR0",
+    "name": "Mina Sample",
+    "email": "lead-test@example.com",
+    "company": "Sample Shop",
+    "message": "Please tell me more about your weekly content service.",
+    "source": "synthetic_test",
+    "test_mode": true
+  }
+]

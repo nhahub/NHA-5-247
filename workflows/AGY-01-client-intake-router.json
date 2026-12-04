@@ -1,0 +1,838 @@
+{
+  "name": "AGY-01 Client Intake & Router",
+  "nodes": [
+    {
+      "id": "agy01-form",
+      "name": "Client Brief",
+      "webhookId": "a22b16e3-04ca-476d-b205-848cf87ed3d9",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -480,
+        -120
+      ],
+      "parameters": {
+        "formDescription": "احكِ لنا عن نشاطك، ثم حدّد موضوع المنشور وتفاصيله والرسالة المطلوبة والمنصات. اكتب الأسعار والمواعيد فقط إن كانت مؤكدة.",
+        "options": {
+          "appendAttribution": false,
+          "path": "client-brief",
+          "buttonLabel": "أرسل البريف"
+        },
+        "formTitle": "بريف المحتوى",
+        "responseMode": "lastNode",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "اسم النشاط",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "مجال النشاط",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "البريد الإلكتروني للتواصل",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "نبرة المحتوى",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "professional"
+                  },
+                  {
+                    "option": "friendly"
+                  },
+                  {
+                    "option": "bold"
+                  },
+                  {
+                    "option": "luxury"
+                  },
+                  {
+                    "option": "playful"
+                  }
+                ]
+              },
+              "fieldType": "dropdown",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "الجمهور المستهدف",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "هدف الحملة",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "awareness"
+                  },
+                  {
+                    "option": "leads"
+                  },
+                  {
+                    "option": "sales"
+                  },
+                  {
+                    "option": "engagement"
+                  }
+                ]
+              },
+              "fieldType": "dropdown",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "منصات النشر",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "telegram"
+                  },
+                  {
+                    "option": "linkedin"
+                  },
+                  {
+                    "option": "facebook"
+                  },
+                  {
+                    "option": "instagram"
+                  },
+                  {
+                    "option": "x"
+                  }
+                ]
+              },
+              "fieldType": "checkbox",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "لغة المحتوى",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "English"
+                  },
+                  {
+                    "option": "Arabic"
+                  }
+                ]
+              },
+              "fieldType": "dropdown",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "كلمات مهمة للعلامة",
+              "fieldType": "text"
+            },
+            {
+              "fieldLabel": "كلمات ممنوعة",
+              "fieldType": "text"
+            },
+            {
+              "fieldLabel": "معرّف Telegram للتنبيهات",
+              "fieldType": "text"
+            },
+            {
+              "fieldLabel": "موضوع المنشور",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "تعريف بالنشاط"
+                  },
+                  {
+                    "option": "منتج"
+                  },
+                  {
+                    "option": "خدمة"
+                  },
+                  {
+                    "option": "عرض"
+                  },
+                  {
+                    "option": "فعالية"
+                  },
+                  {
+                    "option": "فكرة أخرى"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "تفاصيل الموضوع أو المنتج أو الخدمة",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "الرسالة الأساسية للجمهور",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "ما الذي يميّز العرض أو النشاط؟",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "تفاصيل العرض أو السعر إن وجد",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "المواعيد والشروط إن وجدت",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "ماذا تريد من الجمهور أن يفعل؟",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "رابط مرجعي اختياري",
+              "fieldType": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "agy01-validate",
+      "name": "Validate Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = $json.body && typeof $json.body === 'object' ? $json.body : $json;\nconst pick = (...keys) => { for (const k of keys) if (raw[k] !== undefined && raw[k] !== null) return raw[k]; return ''; };\nconst list = v => Array.isArray(v) ? v.map(x => String(x).trim()).filter(Boolean) : String(v ?? '').split(',').map(x => x.trim()).filter(Boolean);\nconst company=String(pick('company','اسم النشاط','Company name')).trim(), industry=String(pick('industry','مجال النشاط','Industry')).trim();\nconst contact_email=String(pick('contact_email','البريد الإلكتروني للتواصل','Contact email')).trim().toLowerCase(), tone=String(pick('tone','نبرة المحتوى','Tone')).trim().toLowerCase();\nconst audience=String(pick('audience','الجمهور المستهدف','Target audience')).trim(), goal=String(pick('goal','هدف الحملة','Goal')).trim().toLowerCase();\nconst platforms=list(pick('platforms','منصات النشر','Platforms')), language=String(pick('language','لغة المحتوى','Language') || 'English').trim();\nconst brand_keywords=list(pick('brand_keywords','كلمات مهمة للعلامة','Brand keywords')).join(', '), banned_words=list(pick('banned_words','كلمات ممنوعة','Banned words')).join(', ');\nconst campaign={topic:String(pick('post_topic','موضوع المنشور')||'').trim(),details:String(pick('topic_details','تفاصيل الموضوع أو المنتج أو الخدمة')||'').trim(),key_message:String(pick('key_message','الرسالة الأساسية للجمهور')||'').trim(),unique_value:String(pick('unique_value','ما الذي يميّز العرض أو النشاط؟')||'').trim(),offer_details:String(pick('offer_details','تفاصيل العرض أو السعر إن وجد')||'').trim(),dates_and_conditions:String(pick('dates_and_conditions','المواعيد والشروط إن وجدت')||'').trim(),call_to_action:String(pick('call_to_action','ماذا تريد من الجمهور أن يفعل؟')||'').trim(),reference_link:String(pick('reference_link','رابط مرجعي اختياري')||'').trim()};\nconst telegram_chat_id=String(pick('telegram_chat_id','معرّف Telegram للتنبيهات','Telegram chat ID')).trim(), field_errors={};\nif (!company) field_errors.company='Enter a company name.';\nif (!industry) field_errors.industry='Enter an industry.';\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contact_email)) field_errors.contact_email='Enter a valid contact email.';\nif (!['professional','friendly','bold','luxury','playful'].includes(tone)) field_errors.tone='Choose a listed tone.';\nif (!audience) field_errors.audience='Enter a target audience.';\nif (!['awareness','leads','sales','engagement'].includes(goal)) field_errors.goal='Choose a listed goal.';\nif (!campaign.topic || !campaign.details || !campaign.key_message || !campaign.call_to_action) field_errors.campaign='Describe the topic, details, main message, and requested action.';\nif (!platforms.length) field_errors.platforms='Select at least one platform.';\nif (Object.keys(field_errors).length) return [{json:{valid:false,ok:false,error:'Please correct the brief fields.',field_errors}}];\nlet hash=2166136261; for (const ch of contact_email) { hash ^= ch.charCodeAt(0); hash=Math.imul(hash,16777619); }\nconst now=new Date().toISOString(), client_id=`CL-${(hash>>>0).toString(36).toUpperCase().padStart(7,'0')}`;\nconst task_id=`TK-${now.slice(0,10).replaceAll('-','')}-${String(Date.now()).slice(-6)}`;\nreturn [{json:{valid:true,ok:true,client_id,task_id,campaign,company,industry,contact_email,tone,audience,goal,platforms:platforms.join(', '),language,brand_keywords,banned_words,telegram_chat_id,status:'active',created_at:now,type:'content',task_status:'queued',current_step:'intake',error:'',started_at:now,finished_at:''}}];"
+      }
+    },
+    {
+      "id": "agy01-if",
+      "name": "Brief Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "typeValidation": "strict",
+            "caseSensitive": true,
+            "version": 2,
+            "leftValue": ""
+          },
+          "conditions": [
+            {
+              "operator": {
+                "operation": "equals",
+                "type": "boolean"
+              },
+              "id": "valid-brief",
+              "rightValue": true,
+              "leftValue": "={{ $json.valid }}"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "agy01-upsert-client",
+      "name": "Upsert Client",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        -120
+      ],
+      "parameters": {
+        "columns": {
+          "value": {
+            "tone": "={{ $('Validate Brief').first().json.tone }}",
+            "audience": "={{ $('Validate Brief').first().json.audience }}",
+            "status": "active",
+            "telegram_chat_id": "={{ $('Validate Brief').first().json.telegram_chat_id }}",
+            "industry": "={{ $('Validate Brief').first().json.industry }}",
+            "company": "={{ $('Validate Brief').first().json.company }}",
+            "platforms": "={{ $('Validate Brief').first().json.platforms }}",
+            "banned_words": "={{ $('Validate Brief').first().json.banned_words }}",
+            "created_at": "={{ $('Validate Brief').first().json.created_at }}",
+            "client_id": "={{ $('Validate Brief').first().json.client_id }}",
+            "brand_keywords": "={{ $('Validate Brief').first().json.brand_keywords }}",
+            "contact_email": "={{ $('Validate Brief').first().json.contact_email }}",
+            "goal": "={{ $('Validate Brief').first().json.goal }}"
+          },
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "client_id",
+              "defaultMatch": false,
+              "displayName": "client_id",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "company",
+              "defaultMatch": false,
+              "displayName": "company",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "industry",
+              "defaultMatch": false,
+              "displayName": "industry",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "tone",
+              "defaultMatch": false,
+              "displayName": "tone",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "audience",
+              "defaultMatch": false,
+              "displayName": "audience",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "goal",
+              "defaultMatch": false,
+              "displayName": "goal",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "platforms",
+              "defaultMatch": false,
+              "displayName": "platforms",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "contact_email",
+              "defaultMatch": false,
+              "displayName": "contact_email",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "telegram_chat_id",
+              "defaultMatch": false,
+              "displayName": "telegram_chat_id",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "brand_keywords",
+              "defaultMatch": false,
+              "displayName": "brand_keywords",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "banned_words",
+              "defaultMatch": false,
+              "displayName": "banned_words",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "status",
+              "defaultMatch": false,
+              "displayName": "status",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "created_at",
+              "defaultMatch": false,
+              "displayName": "created_at",
+              "type": "string",
+              "display": true
+            }
+          ]
+        },
+        "options": {},
+        "operation": "upsert",
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "contact_email",
+              "keyValue": "={{ $('Validate Brief').first().json.contact_email }}"
+            }
+          ]
+        },
+        "resource": "row",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "clients"
+        },
+        "matchType": "allConditions"
+      }
+    },
+    {
+      "id": "agy01-task-payload",
+      "name": "Build Task Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const brief=$('Validate Brief').first().json;\nreturn [{json:{task_id:brief.task_id,client_id:brief.client_id,type:'content',status:'queued',current_step:'intake',error:'',started_at:brief.started_at,finished_at:null}}];"
+      }
+    },
+    {
+      "id": "agy01-insert-task",
+      "name": "Create Intake Task",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        -120
+      ],
+      "parameters": {
+        "options": {},
+        "columns": {
+          "value": {
+            "current_step": "={{ $json.current_step }}",
+            "client_id": "={{ $json.client_id }}",
+            "started_at": "={{ $json.started_at }}",
+            "type": "={{ $json.type }}",
+            "status": "={{ $json.status }}",
+            "error": "={{ $json.error }}",
+            "task_id": "={{ $json.task_id }}",
+            "finished_at": "={{ $json.finished_at }}"
+          },
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "task_id",
+              "defaultMatch": false,
+              "displayName": "task_id",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "client_id",
+              "defaultMatch": false,
+              "displayName": "client_id",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "type",
+              "defaultMatch": false,
+              "displayName": "type",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "status",
+              "defaultMatch": false,
+              "displayName": "status",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "current_step",
+              "defaultMatch": false,
+              "displayName": "current_step",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "error",
+              "defaultMatch": false,
+              "displayName": "error",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "started_at",
+              "defaultMatch": false,
+              "displayName": "started_at",
+              "type": "string",
+              "display": true
+            },
+            {
+              "required": false,
+              "canBeUsedToMatch": false,
+              "id": "finished_at",
+              "defaultMatch": false,
+              "displayName": "finished_at",
+              "type": "string",
+              "display": true
+            }
+          ]
+        },
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "tasks"
+        },
+        "operation": "insert",
+        "resource": "row"
+      }
+    },
+    {
+      "id": "agy01-invalid",
+      "name": "Friendly Validation Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        160
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{ok:false,error:String($json.error || \"Please correct the brief fields.\"),field_errors:$json.field_errors || {}}}];"
+      }
+    },
+    {
+      "id": "agy01-note",
+      "name": "Workflow Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -520
+      ],
+      "parameters": {
+        "height": 170,
+        "content": "## AGY-01 Client Intake & Router\nOwner: Member 1\nInputs: brief form or test webhook\nOutputs: client upsert, queued task, AGY-02 drafts, AGY-05 QA, fire-and-forget AGY-03 approvals.\nThe parent returns without waiting for human approvals.",
+        "width": 420,
+        "color": 7
+      }
+    },
+    {
+      "id": "agy01-envelope",
+      "name": "Build Content Envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const b=$('Validate Brief').first().json;const list=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);return [{json:{task_id:b.task_id,client_id:b.client_id,brief:{campaign:b.campaign,company:b.company,industry:b.industry,tone:b.tone,audience:b.audience,goal:b.goal,platforms:list(b.platforms),language:b.language,brand_keywords:list(b.brand_keywords),banned_words:list(b.banned_words)},meta:{attempt:1,source_workflow:'AGY-01'},payload:{}}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy01-writer",
+      "name": "Call AGY-02 Content Writer",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        -120
+      ],
+      "parameters": {
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "mode": "once",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "jLKJdLV03cVr0FRO"
+        },
+        "source": "database"
+      }
+    },
+    {
+      "id": "agy01-qa-input",
+      "name": "Build QA Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const b=$('Validate Brief').first().json;const platforms=String(b.platforms||'').split(',').map(x=>x.trim()).filter(Boolean);return [{json:{task_id:b.task_id,client_id:b.client_id,brief:{campaign:b.campaign,company:b.company,industry:b.industry,tone:b.tone,audience:b.audience,goal:b.goal,platforms,language:b.language,brand_keywords:String(b.brand_keywords||'').split(',').map(x=>x.trim()).filter(Boolean),banned_words:String(b.banned_words||'').split(',').map(x=>x.trim()).filter(Boolean)},banned_words:String(b.banned_words||'').split(',').map(x=>x.trim()).filter(Boolean),meta:{attempt:1}}}];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy01-qa",
+      "name": "Call AGY-05 QA Check",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1920,
+        -120
+      ],
+      "parameters": {
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "mode": "once",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "cmrT3lBqAqZ9BSIN"
+        },
+        "source": "database"
+      }
+    },
+    {
+      "id": "agy01-approved",
+      "name": "Select QA Passed Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const r=$json;const b=$('Build Content Envelope').first().json;const items=Array.isArray(r.items)?r.items:[];return items.filter(x=>x.status==='QA_Passed'&&x.content_id).map(x=>({json:{content_id:x.content_id,task_id:b.task_id,client_id:b.client_id,brief:b.brief}}));",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "agy01-approval",
+      "name": "Start AGY-03 Approvals (No Wait)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        -120
+      ],
+      "parameters": {
+        "options": {
+          "waitForSubWorkflow": false
+        },
+        "mode": "each",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "KhZJfDS6TTQLje3k"
+        },
+        "source": "database"
+      }
+    },
+    {
+      "id": "agy01-response",
+      "name": "Intake Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const b=$('Validate Brief').first().json;return [{json:{ok:true,task_id:b.task_id,client_id:b.client_id,status:'queued',message:`Brief received. Content is being written and QA checked; approvals run in the background. Task: ${b.task_id}`}}];",
+        "mode": "runOnceForAllItems"
+      }
+    }
+  ],
+  "connections": {
+    "Validate Brief": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Brief Valid?"
+          }
+        ]
+      ]
+    },
+    "Client Brief": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Validate Brief"
+          }
+        ]
+      ]
+    },
+    "Create Intake Task": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Build Content Envelope"
+          }
+        ]
+      ]
+    },
+    "Build Task Payload": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Create Intake Task"
+          }
+        ]
+      ]
+    },
+    "Brief Valid?": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Upsert Client"
+          }
+        ],
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Friendly Validation Error"
+          }
+        ]
+      ]
+    },
+    "Upsert Client": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Build Task Payload"
+          }
+        ]
+      ]
+    },
+    "Build Content Envelope": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Call AGY-02 Content Writer"
+          }
+        ]
+      ]
+    },
+    "Call AGY-02 Content Writer": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Build QA Input"
+          }
+        ]
+      ]
+    },
+    "Build QA Input": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Call AGY-05 QA Check"
+          }
+        ]
+      ]
+    },
+    "Call AGY-05 QA Check": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Select QA Passed Items"
+          }
+        ]
+      ]
+    },
+    "Select QA Passed Items": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Start AGY-03 Approvals (No Wait)"
+          }
+        ]
+      ]
+    },
+    "Start AGY-03 Approvals (No Wait)": {
+      "main": [
+        [
+          {
+            "type": "main",
+            "index": 0,
+            "node": "Intake Response"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "errorWorkflow": "0alyxkcoCxrvOyQ3",
+    "timezone": "Africa/Cairo",
+    "executionOrder": "v1"
+  }
+}

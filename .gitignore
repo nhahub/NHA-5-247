@@ -1,0 +1,16 @@
+# Secrets - never commit
+.n8n-key
+*.key
+.env
+.env.*
+
+# Local files
+*.log
+node_modules/
+
+.n8n-test-snapshot/
+.presentation-draft/
+backups/
+__pycache__/
+*.sqlite*
+*.db
